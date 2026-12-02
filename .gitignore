@@ -34,3 +34,7 @@ dist/
 .vite/
 *.local
 npm-debug.log*
+
+# ── Deploy (sinh trên server) ──
+docker-compose.override.yml
+shared/

@@ -1,0 +1,3 @@
+# Script chạy trên server Linux: luôn giữ LF dù commit từ Windows.
+*.sh  text eol=lf
+*.yml text eol=lf

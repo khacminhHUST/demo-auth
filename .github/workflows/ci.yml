@@ -1,0 +1,35 @@
+name: CI
+
+# Chạy trên cloud runner (miễn phí) — không đụng server. deploy.yml gọi lại file này
+# (workflow_call) nên push vào main chỉ deploy khi build đậu.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+jobs:
+  be:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: be } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Cài thư viện
+        run: pip install -r requirements.txt
+      - name: Kiểm tra cú pháp
+        run: python -m compileall -q app
+
+  fe:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: fe } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: fe/package-lock.json
+      - run: npm ci
+      - run: npm run build

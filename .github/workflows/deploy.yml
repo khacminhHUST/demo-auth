@@ -1,0 +1,78 @@
+name: Deploy demo-auth
+
+# Push vào main → build đậu → deploy lên server (https://test.hawee.com.vn:544).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-demo-auth
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: [test]
+    runs-on: self-hosted   # runner cài trên server srv-aishop-log, user ai-log
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Port 544 dùng chung với vattu-mcp. Nếu nó đang chiếm thì dừng hẳn, báo rõ, không đụng vào.
+      - name: Kiểm tra port 544
+        run: |
+          owner=$(docker ps --filter "publish=544" --format '{{.Names}}' | grep -v '^demo-auth-' || true)
+          if [ -n "$owner" ]; then
+            echo "::error::Port 544 đang bị container khác chiếm: $owner. Báo người phụ trách dừng nó rồi chạy lại workflow."
+            exit 1
+          fi
+
+      # Đồng bộ code sang /opt/demo-auth, GIỮ NGUYÊN .env, certs, shared, .git trên server.
+      - name: Đồng bộ code vào /opt/demo-auth
+        run: |
+          rsync -a --delete \
+            --exclude='.env' \
+            --exclude='certs/' \
+            --exclude='shared/' \
+            --exclude='docker-compose.override.yml' \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='be/.env' \
+            --exclude='fe/.env' \
+            "$GITHUB_WORKSPACE/" /opt/demo-auth/
+
+      - name: Build (tag SHA) & khởi động
+        working-directory: /opt/demo-auth
+        run: |
+          TAG=$(echo "$GITHUB_SHA" | cut -c1-7)
+          bash scripts-deploy/write-override.sh "$TAG"
+          docker compose up -d --build
+          docker compose ps
+          mkdir -p shared
+          printf '%s  %s  %s\n' "$(date -Iseconds)" "$TAG" "$GITHUB_SHA" >> shared/releases.log
+          echo "$TAG" > shared/CURRENT_TAG
+
+      - name: Chờ be healthy + kiểm tra /login
+        working-directory: /opt/demo-auth
+        run: |
+          for i in $(seq 1 24); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' demo-auth-be-1 2>/dev/null || echo none)
+            echo "be health: $status ($i/24)"
+            [ "$status" = healthy ] && break
+            [ "$i" = 24 ] && { docker compose logs --tail=50 be; exit 1; }
+            sleep 5
+          done
+          code=$(curl -sk -o /dev/null -w '%{http_code}' --resolve test.hawee.com.vn:544:127.0.0.1 https://test.hawee.com.vn:544/login)
+          echo "/login → $code"
+          [ "$code" = 200 ]
+
+      - name: Giữ 5 bản, dọn phần cũ
+        run: |
+          for repo in demo-auth_be demo-auth_fe; do
+            docker images "$repo" --format '{{.Repository}}:{{.Tag}}' \
+              | grep -v ':<none>$' | grep -v ':local$' | awk 'NR>5' | xargs -r docker rmi -f 2>/dev/null || true
+          done
+          docker image prune -f

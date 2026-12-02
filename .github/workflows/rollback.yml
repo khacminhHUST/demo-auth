@@ -1,0 +1,30 @@
+name: Rollback demo-auth
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag cần quay về (7 ký tự SHA, xem shared/releases.log trên server)"
+        required: true
+        type: string
+      reason:
+        description: "Lý do (ghi log)"
+        required: false
+        type: string
+
+concurrency:
+  group: deploy-demo-auth
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: self-hosted
+    steps:
+      - name: Quay lui về ${{ github.event.inputs.tag }}
+        working-directory: /opt/demo-auth
+        env:
+          TAG: ${{ github.event.inputs.tag }}
+          REASON: ${{ github.event.inputs.reason }}
+        run: |
+          echo "Rollback → '$TAG' — lý do: $REASON"
+          bash ./rollback.sh "$TAG"
