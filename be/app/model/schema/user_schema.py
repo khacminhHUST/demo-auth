@@ -7,7 +7,8 @@ from pydantic import BaseModel, EmailStr
 class UserListItem(BaseModel):
     id: uuid.UUID
     full_name: str
-    email: EmailStr
+    email: EmailStr | None
+    auth_source: str = "local"
     created_at: datetime
 
     class Config:

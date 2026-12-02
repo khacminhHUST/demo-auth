@@ -46,6 +46,14 @@ services:
       SMTP_USER: ${SMTP_USER}
       SMTP_PASS: ${SMTP_PASS}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Demo App}
+      # Hicas IAM SSO — để trống = tắt SSO (chỉ đăng nhập email). Secret lấy trên trang client của IAM.
+      IAM_ISSUER: ${IAM_ISSUER:-}
+      IAM_WEB_CLIENT_ID: ${IAM_WEB_CLIENT_ID:-demo-auth-web}
+      IAM_WEB_CLIENT_SECRET: ${IAM_WEB_CLIENT_SECRET:-}
+      IAM_API_SCOPE: ${IAM_API_SCOPE:-demo-auth}
+      IAM_API_AUDIENCE: ${IAM_API_AUDIENCE:-demo-auth-api}
+      IAM_SERVICE_CLIENT_ID: ${IAM_SERVICE_CLIENT_ID:-demo-auth-service}
+      IAM_SERVICE_CLIENT_SECRET: ${IAM_SERVICE_CLIENT_SECRET:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s

@@ -13,9 +13,10 @@ from app.core.security import (
     verify_password,
 )
 from app.model.entity.refresh_token import RefreshToken
+from app.model.entity.sso_session import SsoSession
 from app.model.entity.user import User
 from app.model.entity.verification_code import VerificationCode, VerificationType
-from app.service import mail_service, realtime_service
+from app.service import mail_service, realtime_service, sso_service
 
 
 def register_user(db: Session, full_name: str, email: str, password: str) -> None:
@@ -109,6 +110,9 @@ def login(db: Session, email: str, password: str, user_agent: str | None, ip: st
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Email chưa được đăng ký")
 
+    if user.password_hash is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tài khoản này đăng nhập bằng Hicas IAM")
+
     if not verify_password(password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sai mật khẩu")
 
@@ -122,10 +126,20 @@ def login(db: Session, email: str, password: str, user_agent: str | None, ip: st
     return access_token, raw_refresh_token, user
 
 
-def _issue_refresh_token(db: Session, user: User, user_agent: str | None, ip: str | None) -> str:
+def issue_sso_login(db: Session, user: User, sso_session_id, user_agent: str | None, ip: str | None) -> str:
+    """Phiên local cho người vừa đăng nhập bằng Hicas IAM (callback SSO). Trả refresh token thô để đặt cookie."""
+    raw = _issue_refresh_token(db, user, user_agent, ip, sso_session_id)
+    db.commit()
+    return raw
+
+
+def _issue_refresh_token(
+    db: Session, user: User, user_agent: str | None, ip: str | None, sso_session_id=None
+) -> str:
     raw_token = generate_raw_token()
     refresh_token = RefreshToken(
         user_id=user.id,
+        sso_session_id=sso_session_id,
         token_hash=hash_token(raw_token),
         user_agent=user_agent,
         ip=ip,
@@ -166,21 +180,46 @@ def refresh_access_token(
     if user is None:
         raise unauthorized
 
-    new_raw_token = _issue_refresh_token(db, user, user_agent, ip)
+    sso_session_id = stored.sso_session_id
+    if sso_session_id is not None:
+        sso = db.get(SsoSession, sso_session_id)
+        if sso is None or sso.ended_at is not None:
+            stored.revoked_at = datetime.now(timezone.utc)
+            db.commit()
+            raise unauthorized
+
+    new_raw_token = _issue_refresh_token(db, user, user_agent, ip, sso_session_id)
     stored.revoked_at = datetime.now(timezone.utc)
     stored.replaced_by = hash_token(new_raw_token)
 
-    access_token = create_access_token(user.id, user.email)
+    access_token = create_access_token(user.id, user.email, sso_session_id)
     db.commit()
+
+    if sso_session_id is not None:
+        # Mỗi lần làm mới phiên local, xác nhận phiên IAM còn sống: access token IAM hết hạn thì refresh;
+        # nhận invalid_grant (đã đăng xuất ở Portal / app khác) → sso_service kết thúc phiên và trả 401.
+        try:
+            sso_service.get_iam_access_token(db, sso_session_id)
+        except HTTPException as exc:
+            if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+                raise unauthorized from exc
+            # IAM tạm lỗi (502/503) → giữ phiên, thử lại ở lần sau
 
     return access_token, new_raw_token
 
 
-def logout(db: Session, raw_refresh_token: str | None) -> None:
+def logout(db: Session, raw_refresh_token: str | None, sso_everywhere: bool = False) -> str | None:
+    """Thu hồi phiên local. Phiên đến từ SSO thì thu hồi luôn refresh token IAM của app; sso_everywhere=True
+    trả về URL /connect/logout để trình duyệt chuyển tới (kết thúc phiên IAM ở mọi ứng dụng)."""
     if not raw_refresh_token:
-        return
+        return None
     token_hash = hash_token(raw_refresh_token)
     stored = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
-    if stored is not None and stored.revoked_at is None:
+    if stored is None:
+        return None
+    if stored.revoked_at is None:
         stored.revoked_at = datetime.now(timezone.utc)
         db.commit()
+    if stored.sso_session_id is not None:
+        return sso_service.logout(db, stored.sso_session_id, sso_everywhere)
+    return None

@@ -341,3 +341,109 @@ button {
 .inline-card-actions button[type='submit'] {
   margin-top: 0;
 }
+
+/* ── Hicas IAM SSO ── */
+.btn-sso {
+  display: block;
+  text-align: center;
+  background: #0f766e;
+  color: white;
+  border-radius: 8px;
+  padding: 11px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  margin: 8px 0 4px;
+}
+
+.btn-sso:hover {
+  background: #115e59;
+}
+
+.auth-divider {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin: 12px 0 4px;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.iam-panel {
+  margin-bottom: 24px;
+}
+
+.iam-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.iam-panel-header button {
+  margin-top: 0;
+}
+
+.iam-panel h3 {
+  font-size: 15px;
+  margin: 20px 0 8px;
+}
+
+.iam-facts {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 8px 12px;
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.iam-facts dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.iam-facts dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+.iam-project-row select {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+  max-width: 100%;
+}
+
+.tag {
+  display: inline-block;
+  background: #eef2ff;
+  color: var(--color-primary-dark);
+  border-radius: 6px;
+  padding: 2px 8px;
+  margin: 0 6px 6px 0;
+  font-size: 12px;
+  font-family: ui-monospace, monospace;
+}
+
+.iam-panel details {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.iam-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.claims-table th {
+  width: 160px;
+  vertical-align: top;
+}
+
+.claims-table code {
+  word-break: break-all;
+  font-size: 12px;
+}

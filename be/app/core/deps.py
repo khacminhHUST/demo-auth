@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 
 from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -11,7 +12,14 @@ from app.model.entity.user import User
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def _resolve_user(token: str, db: Session) -> User:
+@dataclass
+class AuthContext:
+    user: User
+    # Có giá trị khi người dùng đăng nhập bằng Hicas IAM — dùng để hỏi quyền IAM cho từng thao tác
+    sso_session_id: uuid.UUID | None
+
+
+def _resolve(token: str, db: Session) -> AuthContext:
     payload = decode_access_token(token)
     if payload is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token không hợp lệ hoặc đã hết hạn")
@@ -20,21 +28,32 @@ def _resolve_user(token: str, db: Session) -> User:
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Người dùng không tồn tại")
 
-    return user
+    ssid = payload.get("ssid")
+    return AuthContext(user=user, sso_session_id=uuid.UUID(ssid) if ssid else None)
 
 
-def get_current_user(
+def get_auth_context(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     db: Session = Depends(get_db),
-) -> User:
+) -> AuthContext:
     if credentials is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Chưa đăng nhập")
-    return _resolve_user(credentials.credentials, db)
+    return _resolve(credentials.credentials, db)
 
 
-def get_current_user_from_query_token(
+def get_current_user(ctx: AuthContext = Depends(get_auth_context)) -> User:
+    return ctx.user
+
+
+def get_sso_context(ctx: AuthContext = Depends(get_auth_context)) -> AuthContext:
+    if ctx.sso_session_id is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Phiên này không đăng nhập bằng Hicas IAM")
+    return ctx
+
+
+def get_auth_context_from_query_token(
     token: str = Query(...),
     db: Session = Depends(get_db),
-) -> User:
+) -> AuthContext:
     # Dùng riêng cho endpoint SSE (EventSource của trình duyệt không set được header Authorization)
-    return _resolve_user(token, db)
+    return _resolve(token, db)

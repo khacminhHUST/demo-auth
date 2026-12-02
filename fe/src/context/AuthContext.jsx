@@ -44,13 +44,25 @@ export function AuthProvider({ children }) {
     return data.user
   }, [])
 
-  const logout = useCallback(async () => {
-    try {
-      await authApi.logout()
-    } finally {
-      clearAuth()
-    }
-  }, [clearAuth])
+  // everywhere=true (chỉ phiên SSO): chuyển trình duyệt tới /connect/logout của IAM để kết thúc phiên IAM
+  // ở mọi ứng dụng; IAM đưa người dùng về /login (post_logout_redirect_uri đã đăng ký).
+  const logout = useCallback(
+    async ({ everywhere = false } = {}) => {
+      let logoutUrl = null
+      try {
+        const { data } = await authApi.logout(everywhere)
+        logoutUrl = data?.logout_url
+      } finally {
+        clearAuth()
+      }
+      if (logoutUrl) {
+        window.location.assign(logoutUrl)
+        return true
+      }
+      return false
+    },
+    [clearAuth],
+  )
 
   return (
     <AuthContext.Provider value={{ user, isLoading, loginWithCredentials, logout }}>

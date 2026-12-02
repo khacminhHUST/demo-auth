@@ -1,0 +1,120 @@
+{
+  "$schema": "./product-manifest.schema.json",
+  "manifestVersion": 1,
+  "product": {
+    "key": "demo-auth",
+    "name": "Demo Auth (test SSO)",
+    "description": "Ứng dụng thử nghiệm tích hợp đăng nhập một lần và phân quyền với Hicas IAM.",
+    "launchUrls": {
+      "staging": "https://test.hawee.com.vn:544/auth/sso/login"
+    }
+  },
+  "application": { "key": "demo-auth" },
+  "apiResources": [
+    {
+      "audience": "demo-auth-api",
+      "name": "Demo Auth API",
+      "requiresOrganization": true,
+      "accessTokenLifetimeSeconds": 300,
+      "scopes": [
+        { "name": "demo-auth", "description": "Dùng Demo Auth trong tổ chức đã chọn" }
+      ]
+    }
+  ],
+  "catalog": {
+    "resourceSchemas": [
+      { "resourceType": "dashboard" },
+      { "resourceType": "user" }
+    ],
+    "permissions": [
+      {
+        "key": "demo-auth.dashboard.view",
+        "resourceType": "dashboard",
+        "description": "Mở ứng dụng Demo Auth và xem trang tổng quan.",
+        "requiredScope": "demo-auth",
+        "actionKind": "read",
+        "sensitivity": "normal",
+        "delegable": true,
+        "requiresStepUp": false,
+        "scopeKinds": ["organization", "project"],
+        "subjectKinds": ["user"],
+        "requiresSeat": false
+      },
+      {
+        "key": "demo-auth.user.read",
+        "resourceType": "user",
+        "description": "Xem danh sách người dùng đã đăng ký trong Demo Auth.",
+        "requiredScope": "demo-auth",
+        "actionKind": "read",
+        "sensitivity": "normal",
+        "delegable": true,
+        "requiresStepUp": false,
+        "scopeKinds": ["organization", "project"],
+        "subjectKinds": ["user"],
+        "requiresSeat": false
+      }
+    ]
+  },
+  "roleTemplates": [
+    {
+      "key": "DemoAuthViewer",
+      "name": "Demo Auth - người xem",
+      "description": "Mở được Demo Auth nhưng không xem được danh sách người dùng.",
+      "scopeKinds": ["organization", "project"],
+      "delegableBy": ["OrganizationAdmin"],
+      "serviceAssignable": false,
+      "permissions": ["demo-auth.dashboard.view"]
+    },
+    {
+      "key": "DemoAuthAdmin",
+      "name": "Demo Auth - quản trị",
+      "description": "Mở Demo Auth và xem danh sách người dùng.",
+      "scopeKinds": ["organization", "project"],
+      "delegableBy": ["OrganizationAdmin"],
+      "serviceAssignable": false,
+      "permissions": ["demo-auth.dashboard.view", "demo-auth.user.read"]
+    }
+  ],
+  "appRoles": [
+    {
+      "template": "DemoAuthViewer",
+      "order": 1,
+      "nameVi": "Xem",
+      "nameEn": "View",
+      "descriptionVi": "Mở ứng dụng, không xem danh sách người dùng",
+      "descriptionEn": "Open the app without the user list"
+    },
+    {
+      "template": "DemoAuthAdmin",
+      "order": 2,
+      "nameVi": "Quản trị",
+      "nameEn": "Manage",
+      "descriptionVi": "Mở ứng dụng và xem danh sách người dùng",
+      "descriptionEn": "Open the app and see the user list"
+    }
+  ],
+  "levelGrants": [
+    { "level": "OrganizationAdmin", "template": "DemoAuthAdmin" }
+  ],
+  "clients": [
+    {
+      "clientId": "demo-auth-web",
+      "name": "Demo Auth web (BFF)",
+      "type": "web",
+      "scopes": ["openid", "profile", "email", "offline_access", "demo-auth"],
+      "environments": {
+        "staging": {
+          "redirectUris": ["https://test.hawee.com.vn:544/auth/sso/callback"],
+          "postLogoutRedirectUris": ["https://test.hawee.com.vn:544/login"]
+        }
+      }
+    },
+    {
+      "clientId": "demo-auth-service",
+      "name": "Demo Auth service (decision caller)",
+      "type": "machine",
+      "scopes": ["iam-internal"],
+      "decisionCaller": true
+    }
+  ]
+}

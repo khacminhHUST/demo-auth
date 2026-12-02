@@ -11,6 +11,7 @@ from app.model.entity.user import User
 from app.model.schema.auth_schema import (
     AccessTokenResponse,
     LoginRequest,
+    LogoutResponse,
     MessageResponse,
     RegisterRequest,
     ResendCodeRequest,
@@ -76,12 +77,12 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     return AccessTokenResponse(access_token=access_token, user=UserResponse.model_validate(user))
 
 
-@router.post("/logout", response_model=MessageResponse)
-def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+@router.post("/logout", response_model=LogoutResponse)
+def logout(request: Request, response: Response, sso_everywhere: bool = False, db: Session = Depends(get_db)):
     raw_refresh_token = request.cookies.get(REFRESH_COOKIE_NAME)
-    auth_service.logout(db, raw_refresh_token)
+    logout_url = auth_service.logout(db, raw_refresh_token, sso_everywhere)
     response.delete_cookie(REFRESH_COOKIE_NAME, path="/")
-    return MessageResponse(message="Đã đăng xuất")
+    return LogoutResponse(message="Đã đăng xuất", logout_url=logout_url)
 
 
 @router.get("/me", response_model=UserResponse)

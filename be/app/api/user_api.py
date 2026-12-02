@@ -1,28 +1,41 @@
 import asyncio
 
 from fastapi import APIRouter, Depends
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_current_user, get_current_user_from_query_token
+from app.core.deps import AuthContext, get_auth_context, get_auth_context_from_query_token
 from app.db.session import get_db
-from app.model.entity.user import User
 from app.model.schema.user_schema import UserListItem
-from app.service import realtime_service, user_service
+from app.service import realtime_service, sso_service, user_service
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 
+def _authorize(ctx: AuthContext, db: Session) -> None:
+    # Người đăng nhập bằng Hicas IAM: hỏi IAM ngay lúc thao tác (A7.1), không dựa vào token hay cache.
+    # Tài khoản local (email/mật khẩu) giữ hành vi cũ.
+    if ctx.sso_session_id is not None:
+        sso_service.require_decision(db, ctx.sso_session_id, sso_service.PERMISSION_USER_READ, "user", "directory")
+
+
 @router.get("", response_model=list[UserListItem])
 def list_users(
-    current_user: User = Depends(get_current_user),
+    ctx: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
+    _authorize(ctx, db)
     return [UserListItem.model_validate(u) for u in user_service.list_users(db)]
 
 
 @router.get("/stream")
-async def stream_users(current_user: User = Depends(get_current_user_from_query_token)):
+async def stream_users(
+    ctx: AuthContext = Depends(get_auth_context_from_query_token),
+    db: Session = Depends(get_db),
+):
+    await run_in_threadpool(_authorize, ctx, db)
+    db.close()  # trả connection về pool — stream SSE có thể mở hàng giờ
     queue = await realtime_service.subscribe_new_user()
 
     async def event_generator():

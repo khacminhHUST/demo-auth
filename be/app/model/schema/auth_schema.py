@@ -27,7 +27,8 @@ class LoginRequest(BaseModel):
 class UserResponse(BaseModel):
     id: uuid.UUID
     full_name: str
-    email: EmailStr
+    email: EmailStr | None
+    auth_source: str  # "local" (email/mật khẩu) | "iam" (Hicas SSO)
     created_at: datetime
 
     class Config:
@@ -42,3 +43,8 @@ class AccessTokenResponse(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class LogoutResponse(MessageResponse):
+    # Có giá trị khi đăng xuất toàn bộ SSO: trình duyệt phải chuyển tới URL này (/connect/logout của IAM)
+    logout_url: str | None = None

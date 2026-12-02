@@ -15,6 +15,8 @@ def forgot_password(db: Session, email: str) -> None:
     user = db.query(User).filter(User.email == email).first()
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Email chưa được đăng ký")
+    if user.iam_sub is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tài khoản này đăng nhập bằng Hicas IAM")
 
     raw_token = generate_raw_token()
     verification = VerificationCode(
@@ -48,7 +50,7 @@ def reset_password(db: Session, raw_token: str, new_password: str) -> None:
         raise invalid_error
 
     user = db.get(User, verification.user_id)
-    if user is None:
+    if user is None or user.iam_sub is not None:
         raise invalid_error
 
     user.password_hash = hash_password(new_password)
@@ -64,6 +66,8 @@ def reset_password(db: Session, raw_token: str, new_password: str) -> None:
 def change_password(
     db: Session, user: User, current_password: str, new_password: str, current_raw_refresh_token: str | None
 ) -> None:
+    if user.password_hash is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tài khoản Hicas IAM đổi mật khẩu trên IAM")
     if not verify_password(current_password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Mật khẩu hiện tại không đúng")
 

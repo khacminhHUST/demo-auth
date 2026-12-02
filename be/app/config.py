@@ -32,6 +32,33 @@ class Settings(BaseSettings):
     SMTP_PASS: str = ""
     SMTP_FROM_NAME: str = "Demo App"
 
+    # ── Hicas IAM (SSO) ── để trống IAM_ISSUER / client web = tắt SSO, app vẫn chạy đăng nhập email như cũ.
+    IAM_ISSUER: str = ""  # vd https://id.lakehouse-stg.hawee.com.vn
+    IAM_WEB_CLIENT_ID: str = ""  # client "web" (confidential) — BFF đăng nhập người dùng
+    IAM_WEB_CLIENT_SECRET: str = ""
+    IAM_API_SCOPE: str = "demo-auth"  # scope API của sản phẩm (manifest apiResources[0].scopes)
+    IAM_API_AUDIENCE: str = "demo-auth-api"  # audience API (manifest apiResources[0].audience)
+    IAM_SERVICE_CLIENT_ID: str = ""  # client "machine" decisionCaller — hỏi quyền /internal/v1
+    IAM_SERVICE_CLIENT_SECRET: str = ""
+    IAM_HTTP_TIMEOUT_SECONDS: float = 10.0
+
+    @property
+    def iam_enabled(self) -> bool:
+        return bool(self.IAM_ISSUER and self.IAM_WEB_CLIENT_ID and self.IAM_WEB_CLIENT_SECRET)
+
+    @property
+    def iam_decisions_enabled(self) -> bool:
+        return self.iam_enabled and bool(self.IAM_SERVICE_CLIENT_ID and self.IAM_SERVICE_CLIENT_SECRET)
+
+    @property
+    def iam_redirect_uri(self) -> str:
+        # Phải khớp CHÍNH XÁC redirectUris đã khai trong manifest (clients[].environments.<env>)
+        return f"{self.FE_BASE_URL.rstrip('/')}/auth/sso/callback"
+
+    @property
+    def iam_post_logout_redirect_uri(self) -> str:
+        return f"{self.FE_BASE_URL.rstrip('/')}/login"
+
     @property
     def is_production(self) -> bool:
         return self.ENV == "production"

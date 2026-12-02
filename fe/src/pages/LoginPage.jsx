@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { SSO_LOGIN_URL, ssoStatus } from '../api/authApi'
 import FormError from '../components/FormError.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -12,6 +13,15 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [needsVerify, setNeedsVerify] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [searchParams] = useSearchParams()
+  const ssoError = searchParams.get('sso_error')
+  const [ssoEnabled, setSsoEnabled] = useState(false)
+
+  useEffect(() => {
+    ssoStatus()
+      .then(({ data }) => setSsoEnabled(Boolean(data.enabled)))
+      .catch(() => setSsoEnabled(false))
+  }, [])
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -46,6 +56,17 @@ export default function LoginPage() {
         <p className="auth-subtitle">Nhập email và mật khẩu để tiếp tục</p>
 
         {successMessage && <p className="auth-message">{successMessage}</p>}
+        <FormError message={ssoError ? `Đăng nhập Hicas IAM thất bại: ${ssoError}` : ''} />
+
+        {ssoEnabled && (
+          <>
+            <a className="btn-sso" href={SSO_LOGIN_URL}>
+              Đăng nhập bằng Hicas IAM (SSO)
+            </a>
+            <div className="auth-divider">hoặc dùng email</div>
+          </>
+        )}
+
         <FormError message={error} />
         {needsVerify && (
           <p className="auth-message">

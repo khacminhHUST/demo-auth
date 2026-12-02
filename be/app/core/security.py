@@ -19,7 +19,7 @@ def verify_password(password: str, password_hash: str) -> bool:
     return pwd_context.verify(password, password_hash)
 
 
-def create_access_token(user_id: uuid.UUID, email: str) -> str:
+def create_access_token(user_id: uuid.UUID, email: str | None, sso_session_id: uuid.UUID | None = None) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
@@ -27,6 +27,8 @@ def create_access_token(user_id: uuid.UUID, email: str) -> str:
         "iat": now,
         "exp": now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
     }
+    if sso_session_id is not None:
+        payload["ssid"] = str(sso_session_id)  # phiên Hicas IAM (BFF) gắn với phiên local này
     return jwt.encode(payload, settings.JWT_ACCESS_SECRET, algorithm=settings.JWT_ALGORITHM)
 
 
