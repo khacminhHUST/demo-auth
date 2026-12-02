@@ -18,9 +18,8 @@ demo-auth (cookie refresh httpOnly). Token IAM nằm ở backend, được mã h
 
 ## 1. Đăng ký sản phẩm (một lần, trên Portal)
 
-1. Portal → **Platform → Products → Import** → chọn `iam/demo-auth.json` → xem **preview**. Nếu báo lỗi
-   `clients[0].environments.staging` thì môi trường của IAM không tên `staging`: đổi khoá `staging` (ở
-   `launchUrls` và `environments`) theo tên mà preview báo, rồi import lại.
+1. Portal → **Platform → Products → Import** → chọn `iam/demo-auth.json` → xem **preview**. Môi trường của IAM
+   STG tên là `lakehouse2-stg` (khoá trong `launchUrls` và `clients[].environments` phải đúng tên này).
 2. Bật **publish** khi import để phát hành danh mục quyền và mẫu vai trò.
 3. Mở trang client `demo-auth-web`, tạo **client secret**. Làm tương tự với `demo-auth-service`.
 4. Bật sản phẩm `demo-auth` (giấy phép) cho tổ chức thử nghiệm. Gán vai trò cho người test, ở cấp tổ chức hoặc
