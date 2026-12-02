@@ -37,13 +37,6 @@ export function AuthProvider({ children }) {
     }
   }, [clearAuth])
 
-  const loginWithCredentials = useCallback(async (email, password) => {
-    const { data } = await authApi.login({ email, password })
-    setAccessToken(data.access_token)
-    setUser(data.user)
-    return data.user
-  }, [])
-
   // everywhere=true (chỉ phiên SSO): chuyển trình duyệt tới /connect/logout của IAM để kết thúc phiên IAM
   // ở mọi ứng dụng; IAM đưa người dùng về /login (post_logout_redirect_uri đã đăng ký).
   const logout = useCallback(
@@ -65,7 +58,7 @@ export function AuthProvider({ children }) {
   )
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, loginWithCredentials, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, logout }}>
       {children}
     </AuthContext.Provider>
   )

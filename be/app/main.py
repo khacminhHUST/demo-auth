@@ -2,7 +2,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth_api, password_api, sso_api, user_api
+from app.api import auth_api, sso_api, user_api
 from app.config import settings
 from app.db.bootstrap import init_db
 from app.service.cleanup_service import cleanup_expired_refresh_tokens
@@ -21,7 +21,6 @@ app.add_middleware(
 
 app.include_router(sso_api.router)  # trước auth_api cho rõ ràng; prefix /auth/sso
 app.include_router(auth_api.router)
-app.include_router(password_api.router)
 app.include_router(user_api.router)
 
 

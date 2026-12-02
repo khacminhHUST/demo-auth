@@ -22,17 +22,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
-    OTP_TTL_MINUTES: int = 10
-    RESET_TOKEN_TTL_MINUTES: int = 30
-    OTP_MAX_ATTEMPTS: int = 5
-
-    SMTP_HOST: str = ""
-    SMTP_PORT: int = 587
-    SMTP_USER: str = ""
-    SMTP_PASS: str = ""
-    SMTP_FROM_NAME: str = "Demo App"
-
-    # ── Hicas IAM (SSO) ── để trống IAM_ISSUER / client web = tắt SSO, app vẫn chạy đăng nhập email như cũ.
+    # ── Hicas IAM (SSO) — cách đăng nhập duy nhất. Để trống IAM_ISSUER / client web = không ai đăng nhập được.
     IAM_ISSUER: str = ""  # vd https://id.lakehouse-stg.hawee.com.vn
     IAM_WEB_CLIENT_ID: str = ""  # client "web" (confidential) — BFF đăng nhập người dùng
     IAM_WEB_CLIENT_SECRET: str = ""

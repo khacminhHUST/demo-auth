@@ -168,11 +168,6 @@ def _upsert_user(db: Session, id_claims: dict) -> User:
     email = (id_claims.get("email") or "").strip().lower() or None
 
     user = db.query(User).filter(User.iam_sub == sub).first()
-    if email:
-        owner = db.query(User).filter(User.email == email).first()
-        if owner is not None and (user is None or owner.id != user.id):
-            email = None  # email đã thuộc tài khoản khác (vd tài khoản local) → không gộp, để trống
-
     if user is None:
         user = User(full_name=name[:255], email=email, password_hash=None, email_verified=True, iam_sub=sub)
         db.add(user)
@@ -183,8 +178,7 @@ def _upsert_user(db: Session, id_claims: dict) -> User:
         )
     else:
         user.full_name = name[:255]
-        if email:
-            user.email = email
+        user.email = email
     return user
 
 

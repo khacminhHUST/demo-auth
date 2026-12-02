@@ -1,6 +1,6 @@
 import asyncio
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -14,10 +14,10 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 
 def _authorize(ctx: AuthContext, db: Session) -> None:
-    # Người đăng nhập bằng Hicas IAM: hỏi IAM ngay lúc thao tác (A7.1), không dựa vào token hay cache.
-    # Tài khoản local (email/mật khẩu) giữ hành vi cũ.
-    if ctx.sso_session_id is not None:
-        sso_service.require_decision(db, ctx.sso_session_id, sso_service.PERMISSION_USER_READ, "user", "directory")
+    # Hỏi IAM ngay lúc thao tác (A7.1), không dựa vào token hay cache
+    if ctx.sso_session_id is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Vui lòng đăng nhập bằng Hicas IAM")
+    sso_service.require_decision(db, ctx.sso_session_id, sso_service.PERMISSION_USER_READ, "user", "directory")
 
 
 @router.get("", response_model=list[UserListItem])

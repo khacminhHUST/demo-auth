@@ -13,7 +13,6 @@ export default defineConfig({
     // third-party cookie và chặn, dù SameSite đã đúng).
     proxy: {
       '/auth': { target: apiTarget, changeOrigin: true },
-      '/password': { target: apiTarget, changeOrigin: true },
       '/users': { target: apiTarget, changeOrigin: true, ws: false },
       '/health': { target: apiTarget, changeOrigin: true },
     },

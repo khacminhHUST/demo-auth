@@ -1,13 +1,13 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 
 
 class UserListItem(BaseModel):
     id: uuid.UUID
     full_name: str
-    email: EmailStr | None
+    email: str | None
     auth_source: str = "local"
     created_at: datetime
 

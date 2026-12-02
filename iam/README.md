@@ -1,6 +1,7 @@
 # Tích hợp Hicas IAM (SSO) — demo-auth trên STG
 
-Theo tài liệu bàn giao Hicas (Phần A — SSO). Mô hình: **client `web` + BFF**. Trình duyệt chỉ giữ phiên của
+Theo tài liệu bàn giao Hicas (Phần A — SSO). **Hicas IAM là cách đăng nhập duy nhất**: app không có đăng ký,
+mật khẩu hay quên mật khẩu riêng; bảng `users` chỉ là bản sao (khoá `iam_sub`) cập nhật mỗi lần đăng nhập. Mô hình: **client `web` + BFF**. Trình duyệt chỉ giữ phiên của
 demo-auth (cookie refresh httpOnly). Token IAM nằm ở backend, được mã hoá trong bảng `sso_sessions`.
 
 | Thành phần | Giá trị STG |
@@ -38,7 +39,7 @@ IAM_SERVICE_CLIENT_SECRET=<secret của demo-auth-service>
 ```
 
 Sau đó chạy `docker compose up -d` trong `/opt/demo-auth` (hoặc chạy lại workflow Deploy). Thiếu các biến này thì
-app vẫn chạy, nhưng chỉ có đăng nhập bằng email. Kiểm tra bằng `GET /auth/sso/status`, kết quả phải là
+không ai đăng nhập được. Kiểm tra bằng `GET /auth/sso/status`, kết quả phải là
 `{"enabled": true, "decisions_enabled": true}`.
 
 ## 3. Kịch bản test

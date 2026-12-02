@@ -29,7 +29,10 @@ def _resolve(token: str, db: Session) -> AuthContext:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Người dùng không tồn tại")
 
     ssid = payload.get("ssid")
-    return AuthContext(user=user, sso_session_id=uuid.UUID(ssid) if ssid else None)
+    if not ssid:
+        # Token của đăng nhập email/mật khẩu cũ — app chỉ còn chấp nhận phiên Hicas IAM
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Vui lòng đăng nhập bằng Hicas IAM")
+    return AuthContext(user=user, sso_session_id=uuid.UUID(ssid))
 
 
 def get_auth_context(
