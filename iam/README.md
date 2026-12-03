@@ -8,9 +8,9 @@ demo-auth (cookie refresh httpOnly). Token IAM nằm ở backend, được mã h
 |---|---|
 | Issuer IAM | `https://id.lakehouse-stg.hawee.com.vn` |
 | Portal | `https://portal.lakehouse-stg.hawee.com.vn` |
-| Launch URL (Portal mở app) | `https://test.hawee.com.vn:544/auth/sso/login` |
-| redirect_uri | `https://test.hawee.com.vn:544/auth/sso/callback` |
-| post_logout_redirect_uri | `https://test.hawee.com.vn:544/login` |
+| Launch URL (Portal mở app) | `https://test.hawee.com.vn/auth/sso/login` |
+| redirect_uri | `https://test.hawee.com.vn/auth/sso/callback` |
+| post_logout_redirect_uri | `https://test.hawee.com.vn/login` |
 | Product / audience / scope | `demo-auth` / `demo-auth-api` / `demo-auth` |
 | Client web (đăng nhập) | `demo-auth-web` (confidential) |
 | Client machine (hỏi quyền) | `demo-auth-service` (`decisionCaller: true`, scope `iam-internal`) |

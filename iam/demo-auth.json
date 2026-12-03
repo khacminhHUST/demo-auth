@@ -6,7 +6,7 @@
     "name": "Demo Auth (test SSO)",
     "description": "Ứng dụng thử nghiệm tích hợp đăng nhập một lần và phân quyền với Hicas IAM.",
     "launchUrls": {
-      "lakehouse2-stg": "https://test.hawee.com.vn:544/auth/sso/login"
+      "lakehouse2-stg": "https://test.hawee.com.vn/auth/sso/login"
     }
   },
   "application": { "key": "demo-auth" },
@@ -104,8 +104,8 @@
       "scopes": ["openid", "profile", "email", "offline_access", "demo-auth"],
       "environments": {
         "lakehouse2-stg": {
-          "redirectUris": ["https://test.hawee.com.vn:544/auth/sso/callback"],
-          "postLogoutRedirectUris": ["https://test.hawee.com.vn:544/login"]
+          "redirectUris": ["https://test.hawee.com.vn/auth/sso/callback"],
+          "postLogoutRedirectUris": ["https://test.hawee.com.vn/login"]
         }
       }
     },

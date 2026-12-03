@@ -31,8 +31,8 @@ services:
     environment:
       ENV: production
       APP_NAME: Demo Auth API
-      CORS_ORIGIN: https://${DOMAIN}:${HTTPS_PORT:-544}
-      FE_BASE_URL: https://${DOMAIN}:${HTTPS_PORT:-544}
+      CORS_ORIGIN: ${PUBLIC_URL:-https://${DOMAIN}}
+      FE_BASE_URL: ${PUBLIC_URL:-https://${DOMAIN}}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
       JWT_ALGORITHM: HS256

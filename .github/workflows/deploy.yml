@@ -1,6 +1,6 @@
 name: Deploy demo-auth
 
-# Push vào main → build đậu → deploy lên server (https://test.hawee.com.vn:544).
+# Push vào main → build đậu → deploy lên server (https://test.hawee.com.vn — openresty 443 chuyển vào cổng 544).
 on:
   push:
     branches: [main]
