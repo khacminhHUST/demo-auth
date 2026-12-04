@@ -447,3 +447,66 @@ button {
   word-break: break-all;
   font-size: 12px;
 }
+
+/* Khung "Quyền của bạn" — kết quả lấy từ backend (backend hỏi IAM) */
+.access-role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin: 0 0 6px;
+}
+
+.access-role strong {
+  font-size: 26px;
+  color: var(--color-primary);
+}
+
+.access-table td {
+  vertical-align: top;
+}
+
+.access-table .btn-secondary {
+  margin-top: 0;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-ok {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.badge-no {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.access-result {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.access-result dl {
+  margin: 6px 0 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+}
+
+.access-result dt {
+  color: var(--color-text-muted);
+}
+
+.access-result dd {
+  margin: 0;
+}

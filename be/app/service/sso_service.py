@@ -37,6 +37,7 @@ _SILENT_FAILURES = {"login_required", "interaction_required", "consent_required"
 # Lỗi refresh nghĩa là phiên IAM / tư cách thành viên đã hết → coi như đã đăng xuất
 _SESSION_GONE = {"invalid_grant", "access_denied"}
 
+PERMISSION_DASHBOARD_VIEW = "demo-auth.dashboard.view"
 PERMISSION_USER_READ = "demo-auth.user.read"
 
 
@@ -276,8 +277,8 @@ def get_iam_access_token(db: Session, sso_session_id: uuid.UUID) -> str:
 # ── Phân quyền ───────────────────────────────────────────────────────────────
 
 
-def require_decision(db: Session, sso_session_id: uuid.UUID, action: str, resource_type: str, resource_id: str) -> dict:
-    """A7.1: hỏi IAM cho đúng thao tác này. 401 khi TOKEN_INVALID/INACTIVE, 403 với mọi từ chối khác."""
+def decide(db: Session, sso_session_id: uuid.UUID, action: str, resource_type: str, resource_id: str) -> dict:
+    """Hỏi IAM một quyết định, trả nguyên kết quả allow/deny. Chỉ raise khi không hỏi được (401/502/503)."""
     if not settings.iam_decisions_enabled:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -294,12 +295,19 @@ def require_decision(db: Session, sso_session_id: uuid.UUID, action: str, resour
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "API phân quyền IAM tạm không phục vụ") from exc
     except IamTokenError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"IAM từ chối lời hỏi quyền: {exc}") from exc
+    if result.get("decision") != "allow":
+        reason = result.get("reasonCode") or "DENIED"
+        if reason in ("TOKEN_INVALID", "TOKEN_INACTIVE"):
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, f"IAM: {reason}")
+    return result
 
+
+def require_decision(db: Session, sso_session_id: uuid.UUID, action: str, resource_type: str, resource_id: str) -> dict:
+    """A7.1: hỏi IAM cho đúng thao tác này. 401 khi TOKEN_INVALID/INACTIVE, 403 với mọi từ chối khác."""
+    result = decide(db, sso_session_id, action, resource_type, resource_id)
     if result.get("decision") == "allow":
         return result
     reason = result.get("reasonCode") or "DENIED"
-    if reason in ("TOKEN_INVALID", "TOKEN_INACTIVE"):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, f"IAM: {reason}")
     raise HTTPException(status.HTTP_403_FORBIDDEN, f"IAM từ chối quyền {action}: {reason}")
 
 

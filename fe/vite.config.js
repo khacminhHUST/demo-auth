@@ -15,6 +15,7 @@ export default defineConfig({
       '/auth': { target: apiTarget, changeOrigin: true },
       '/users': { target: apiTarget, changeOrigin: true, ws: false },
       '/health': { target: apiTarget, changeOrigin: true },
+      '/access': { target: apiTarget, changeOrigin: true },
     },
   },
 })

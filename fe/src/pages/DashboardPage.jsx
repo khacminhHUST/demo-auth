@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import AccessPanel from '../components/AccessPanel.jsx'
 import IamPanel from '../components/IamPanel.jsx'
 import UserList from '../components/UserList.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -41,6 +42,8 @@ export default function DashboardPage() {
           </button>
         </div>
       </header>
+
+      <AccessPanel key={`access-${usersKey}`} />
 
       <IamPanel onPermissionsChanged={reloadUsers} />
 
